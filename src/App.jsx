@@ -5,6 +5,11 @@ import {
   Moon, Sun, Monitor, LogOut, Search, Plus, PanelLeftClose,
   Calendar, AlertCircle
 } from 'lucide-react';
+import WaitlistLanding from './components/WaitlistLanding';
+
+// Check if we should show waitlist (pre-launch mode)
+const SHOW_WAITLIST = import.meta.env.VITE_SHOW_WAITLIST === 'true';
+
 
 // --- Configuration for the Modes ---
 const MODES = [
@@ -84,11 +89,26 @@ import ProjectorView from './components/ProjectorView';
 
 // ... (Existing Code)
 
+import { useAuth, useUser } from '@clerk/clerk-react';
+
+// ... (imports)
+
 const App = () => {
+  // Show waitlist landing page if in pre-launch mode
+  if (SHOW_WAITLIST) {
+    return <WaitlistLanding />;
+  }
+
+  const { getToken, isSignedIn } = useAuth();
+  const { user } = useUser();
+
   const [currentMode, setCurrentMode] = useState(MODES[0]);
   const [inputValue, setInputValue] = useState('');
-  const [messages, setMessages] = useState([]); // Initialized empty
+  const [messages, setMessages] = useState([]);
   const messagesEndRef = useRef(null);
+
+  // Data State
+  const [folders, setFolders] = useState(MOCK_FOLDERS);
 
   // Sidebar State
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -112,6 +132,33 @@ const App = () => {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  // Fetch Folders
+  useEffect(() => {
+    const fetchFolders = async () => {
+      if (!isSignedIn) return;
+      try {
+        const token = await getToken();
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+        const res = await fetch(`${API_URL}/api/folders`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          // If user has no folders yet, keep mock or show empty? 
+          // Let's merge or just set. For now, if data exists, use it.
+          if (data.length > 0) {
+            // Map backend data to UI format if needed (icon string to component)
+            // For simplicity, we assume icon string matches or we handle it in render
+            setFolders(data);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch folders", err);
+      }
+    };
+    fetchFolders();
+  }, [isSignedIn, getToken]);
 
   // Handle Theme Changes
   useEffect(() => {
@@ -243,15 +290,21 @@ const App = () => {
 
             {expandedSections.folders && (
               <div className="space-y-1 pl-2">
-                {MOCK_FOLDERS.map((folder) => (
-                  <button key={folder.id} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors group ${theme === 'light' ? 'hover:bg-slate-200 text-slate-700' : 'hover:bg-white/10 text-white/70 hover:text-white'}`}>
-                    <div className="flex items-center gap-3">
-                      <folder.icon className="w-4 h-4 opacity-70" />
-                      <span>{folder.name}</span>
-                    </div>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${theme === 'light' ? 'bg-slate-300' : 'bg-white/10'}`}>{folder.count}</span>
-                  </button>
-                ))}
+                {folders.map((folder) => {
+                  // Dynamic icon lookup or fallback
+                  const IconComponent = folder.icon === 'Folder' ? Folder : Folder;
+                  // In a real app, we'd have a map of icon names to components
+
+                  return (
+                    <button key={folder.id} className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition-colors group ${theme === 'light' ? 'hover:bg-slate-200 text-slate-700' : 'hover:bg-white/10 text-white/70 hover:text-white'}`}>
+                      <div className="flex items-center gap-3">
+                        <IconComponent className="w-4 h-4 opacity-70" />
+                        <span>{folder.name}</span>
+                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${theme === 'light' ? 'bg-slate-300' : 'bg-white/10'}`}>{folder.count}</span>
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>

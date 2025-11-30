@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ChevronRight, ChevronLeft, Mic, Play, Pause, X, Maximize2, Minimize2 } from 'lucide-react';
+import { useAuth } from '@clerk/clerk-react';
 
 const ProjectorView = ({ onClose, topic = "Lesson" }) => {
     const [slides, setSlides] = useState([]);
@@ -7,6 +8,7 @@ const ProjectorView = ({ onClose, topic = "Lesson" }) => {
     const [loading, setLoading] = useState(true);
     const [isPlaying, setIsPlaying] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
+    const { getToken } = useAuth();
 
     // Audio Ref
     const utteranceRef = useRef(null);
@@ -15,9 +17,14 @@ const ProjectorView = ({ onClose, topic = "Lesson" }) => {
         // Fetch mock lesson data
         const fetchLesson = async () => {
             try {
-                const response = await fetch('http://localhost:3001/api/teacher/generate', {
+                const token = await getToken();
+                const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+                const response = await fetch(`${API_URL}/api/teacher/generate`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
                     body: JSON.stringify({ topic })
                 });
                 const data = await response.json();

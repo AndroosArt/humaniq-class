@@ -24,6 +24,7 @@ def init_agent():
                         "grade_level": {"type": "string"},
                         "subject": {"type": "string"},
                         "preferred_tools": {"type": "string", "description": "e.g. Canvas, Skyward"},
+                        "scope_and_sequence": {"type": "string", "description": "The learning objectives or curriculum map."},
                         "humor_level": {"type": "string", "enum": ["Low", "Medium", "High"]}
                     },
                     "required": ["grade_level"]

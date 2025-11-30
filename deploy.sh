@@ -13,11 +13,6 @@ if ! command -v gcloud &> /dev/null; then
     exit 1
 fi
 
-if ! command -v firebase &> /dev/null; then
-    echo "⚠️  'firebase' CLI not found. Installing via npm..."
-    npm install -g firebase-tools
-fi
-
 # 2. Deploy Backend (Cloud Run)
 echo "\n📦 Deploying Backend to Cloud Run..."
 cd server
@@ -43,6 +38,6 @@ npm run build
 
 # 5. Deploy Frontend (Firebase)
 echo "\n🌍 Deploying Frontend to Firebase..."
-firebase deploy --only hosting
+npx firebase-tools deploy --only hosting
 
 echo "\n✨ Deployment Complete! ✨"
